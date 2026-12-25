@@ -1,0 +1,9 @@
+[
+  { "id": "ADA", "who": "ADA", "mirilti": { "perde": 248, "hiz": 1.0, "nese": 1.15 },
+    "tts": "[cheerful] Merhaba! Ben örnek karakterim. [proud] Burası senin karakterinin. [small voice, awkward] Acelesi yok ama...",
+    "lines": [
+      { "n": "1", "ad": "merhaba", "script": "Merhaba! Ben örnek karakterim.", "loud": true },
+      { "n": "2", "ad": "burasi", "script": "Burası senin karakterinin." },
+      { "n": "3", "ad": "acele", "script": "Acelesi yok ama..." }
+    ] }
+]

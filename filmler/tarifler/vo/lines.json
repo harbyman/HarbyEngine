@@ -1,0 +1,13 @@
+[
+  { "id": "ADA", "who": "ADA", "mirilti": { "perde": 250, "hiz": 1.0, "nese": 1.0 },
+    "tts": "[suspicious] Söyledin mi? [whispers] Kimseye söyleme.",
+    "lines": [
+      { "n": "1", "ad": "soru", "script": "Söyledin mi?" },
+      { "n": "3", "ad": "sir", "script": "Kimseye söyleme." }
+    ] },
+  { "id": "CAN", "who": "CAN", "mirilti": { "perde": 205, "hiz": 0.95, "nese": 0.9 },
+    "tts": "[innocent] Neyi?",
+    "lines": [
+      { "n": "2", "ad": "neyi", "script": "Neyi?" }
+    ] }
+]

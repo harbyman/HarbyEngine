@@ -1,0 +1,8 @@
+[
+  { "not": "id: kaydın adı (vo/takes/<id>_t1.mp3), who: oyuncunun filmdeki adı, script: ekrandaki yazı, ad: sözün satirlar.js'teki adı, tts: yapay sese verilecek metin (isteğe bağlı), mirilti: mırıltı sesin karakteri.",
+    "id": "ADA", "who": "ADA", "mirilti": { "perde": 250, "hiz": 1.0, "nese": 1.1 },
+    "tts": "[warm, cheerful] Merhaba, hoş geldin!",
+    "lines": [
+      { "n": "1", "ad": "merhaba", "script": "Merhaba, hoş geldin!" }
+    ] }
+]

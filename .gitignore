@@ -1,0 +1,20 @@
+# kurulum ve önbellek
+node_modules/
+.chromium/
+.onbellek/
+.tarayici/
+
+# üretilenler: silinirse yeniden çıkar
+filmler/*/cikti/
+filmler/*/kayit/
+filmler/*/vo/_duyulan/
+releases/
+
+# yalnız sende kalması gerekenler
+sesler.json
+filmler/*/orijinal/
+filmler/*/vo/takes/
+filmler/*/vo/lines/
+filmler/*/data/
+filmler/*/_disk.txt
+.claude/settings.local.json

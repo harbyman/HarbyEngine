@@ -1,0 +1,22 @@
+{
+ "yay": [
+  [
+   "Hair\\d_(0[5-9]|10)",
+   {
+    "gravityPower": 0.75,
+    "dragForce": 0.5,
+    "stiffness": 0.45,
+    "hitRadius": 0.026
+   }
+  ],
+  [
+   "Hair\\d_1[12]",
+   {
+    "gravityPower": 0.35,
+    "dragForce": 0.5,
+    "stiffness": 1,
+    "hitRadius": 0.018
+   }
+  ]
+ ]
+}

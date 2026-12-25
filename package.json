@@ -1,0 +1,23 @@
+{
+  "name": "harbyengine",
+  "version": "1.0.0",
+  "description": "Kodla film: VRM karakterlerle hareket, ışık ve sesi baştan sona Node'dan çıkaran render motoru",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "scripts": {
+    "tarayici": "node tools/tarayici.mjs",
+    "ornek": "node motor.mjs film ornek",
+    "kontrol": "node tools/kontrol.mjs"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.5.5",
+    "playwright": "1.64.1",
+    "three": "0.186.1"
+  },
+  "license": "MIT",
+  "author": "harbyman",
+  "repository": "github:harbyman/HarbyEngine"
+}

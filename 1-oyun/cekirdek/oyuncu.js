@@ -350,6 +350,8 @@ function elCercevesi({ yan, t, n, MK, gogusQ, omuzOrta, kafaP, kafaW, uyluk, ice
   const son = (p, f, a, o = {}) => {
     const q = handQuat(yan, f, a),
       k = m[o.a || 'palm'].clone().applyQuaternion(q);
+    // tanımsız sayı buradan geçerse kol süzgeci dakikalarca boşuna arar; yanlış yazılmış anahtar hemen söylensin
+    if (!Number.isFinite(p.x + p.y + p.z + q.x + q.y + q.z + q.w)) throw new Error(`${yan === 'left' ? 'sol' : 'sağ'} el, ${t.toFixed(2)}. sn: yer ya da yön sayı değil (K: (u, yukarı, içe, { x }), ötekiler: ([x, y, z], parmak, avuç, {}))`);
     return {
       p: [p.x - k.x, p.y - k.y, p.z - k.z],
       q,

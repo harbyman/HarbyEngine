@@ -18,8 +18,7 @@ export const ruzgarPayi = ad =>
   /hair|sac|tendril|curl|_tail_/i.test(ad) ? 1 : /skirt|etek|train|veil|ribbon|coat|cape/i.test(ad) ? 0.35 : 0;
 
 // Kol inikken yolunun tam üstüne düşen uzun tutamlar: önde mi arkada mı kalacağı başlangıcın tesadüfüydü (kol kalkınca havada takılıyordu).
-// Dinlenmenin başında arkaya taranır, sonra bırakılır; kendi yeri önde olan tutam kendiliğinden öne döner.
-export const TARA = {}; // { MODEL: /saç eklemlerinin adı/ }
+// models/<AD>.json'daki "tara" o eklemleri söyler: dinlenmenin başında arkaya taranır, sonra bırakılır; kendi yeri önde olan tutam kendiliğinden öne döner.
 
 export function yayAyarla(govde, film = null) {
   const m = govde.vrm.springBoneManager;

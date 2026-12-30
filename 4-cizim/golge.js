@@ -1,9 +1,11 @@
 // golge.js: derinlik geçişleri.  Aynı parçalarla üç iş: 1) kameradan derinlik (köşe karartması ve netlik okur)  2) ana ışığın gölgesi  3) filmin kendi lambasının gölgesi
 // Parça = { m, mat, saydam, tul, taraf, anaTaraf, lambaDisi, gorunur, onceKemik }.  mat: yalnız derinlik;  hiz: derinlik + bir adımda alınan yol (bulanık karede kameradan).  Gölgede three'nin kuralı: ön yüzlü parça arka yüzüyle, iki yüzlü ve dış çizgili parça iki yüzüyle gölge atar.
+import { DUZ, KAFA, kafaAl } from './duzkafa.js';
 import * as THREE from 'three';
 import { TAM } from './ayar.js';
 import { EN_UZUN } from './surme.js';
 import { cok as cokluYap, DERI } from './cogalt.js';
+import { ITEK } from './etek.js';
 
 // Odanın three malzemeleri de ana gölgeyi oyuncularla aynı süzgeçle okusun (three'nin kendisi 5 örnek alır).  İlk derlemeden önce, bir kez.  uFaz ve uSuz'u malzeme verir (odamalzeme.js).
 {
@@ -19,6 +21,7 @@ import { cok as cokluYap, DERI } from './cogalt.js';
 
 const KOSE = /* glsl */ `
 #include <common>
+${DUZ}
 ${DERI}
 #include <morphtarget_pars_vertex>
 varying vec2 vUv;
@@ -40,6 +43,9 @@ void main() { vUv = uv;
     vec4 once = vec4( transformed, 1.0 );
     #ifdef USE_SKINNING
       once = bindMatrix * once; once = onceKemik( skinIndex.x ) * once * skinWeight.x + onceKemik( skinIndex.y ) * once * skinWeight.y + onceKemik( skinIndex.z ) * once * skinWeight.z + onceKemik( skinIndex.w ) * once * skinWeight.w; once.w = 1.0;
+      #ifndef USE_INSTANCING
+        once.xyz = etekIt( uOnceKemik, once.xyz, position );
+      #endif
       #ifdef USE_INSTANCING
         once = vec4( ( instanceMatrix * once ).xyz, 1.0 );
       #endif
@@ -47,11 +53,11 @@ void main() { vUv = uv;
       once = uOnceM * once;
     #endif
   #endif
-  #include <skinning_vertex>
+  #include <skinning_vertex>${ITEK}
   #if defined( USE_INSTANCING ) && defined( USE_SKINNING )
     transformed = ( instanceMatrix * vec4( transformed, 1.0 ) ).xyz;
   #endif
-  vec4 yer = modelViewMatrix * vec4( transformed, 1.0 ); gl_Position = projectionMatrix * yer;
+  vec4 yer = modelViewMatrix * vec4( transformed, 1.0 ); yer.xyz = duzKafa( yer.xyz ); gl_Position = projectionMatrix * yer; if ( uDuzK.x > 0.0 ) gl_Position.z += 3e-5 * gl_Position.w;
   #ifdef HIZ
     vSimdi = ( uSimdiKam * ( modelMatrix * vec4( transformed, 1.0 ) ) ).xyw; vOnce = ( uOnceKam * once ).xyw; vUzak = - yer.z;
   #endif
@@ -74,12 +80,12 @@ void main() {
     gl_FragColor = vec4( 1.0 );
   #endif
 }`;
-export function derinlikMalzemesi(harita = null, kesim = 0, taraf = THREE.FrontSide, hiz = null) {
+export function derinlikMalzemesi(harita = null, kesim = 0, taraf = THREE.FrontSide, hiz = null, kafa = KAFA) {
   const m = new THREE.ShaderMaterial({
     vertexShader: KOSE,
     fragmentShader: PIKSEL,
     defines: { ...(harita && { DELIK: 1 }), ...(hiz && { HIZ: 1 }) },
-    uniforms: { ...(harita && { uHarita: { value: harita }, uKesim: { value: kesim } }), ...hiz },
+    uniforms: { ...kafa, ...(harita && { uHarita: { value: harita }, uKesim: { value: kesim } }), ...hiz },
     side: taraf,
   });
   m.colorWrite = !!hiz;
@@ -142,7 +148,7 @@ export class Golgeler {
       ...this.H,
       uOnceM: m.userData.onceM,
       ...(p.onceKemik && { uOnceKemik: p.onceKemik }),
-    });
+    }, kafaAl(p.mat.uniforms));
     if (cok) m.userData.hiz[m.userData.mat.indexOf(p.mat)] = p.hiz;
     else m.userData.hiz = p.hiz;
     if (p.tul) Object.assign(p.hiz, { transparent: true, blending: THREE.NoBlending, depthWrite: false }); // saydam kumaş derinliğe girmez ama hızını yazar (dolu parçalardan sonra)
@@ -229,7 +235,7 @@ export class Golgeler {
       L = new Map();
     grup.matrixWorldAutoUpdate = false;
     for (const p of this.parcalar) {
-      if (p.saydam) continue;
+      if (p.saydam || p.sallanir) continue;
       if (!L.has(p.m)) {
         const cok = Array.isArray(p.m.userData.mat),
           m = p.m.isSkinnedMesh
@@ -254,7 +260,7 @@ export class Golgeler {
         L.set(p.m, { m, p: [] });
       }
       const e = L.get(p.m),
-        mat = derinlikMalzemesi(p.mat.uniforms.uHarita?.value ?? null, p.mat.uniforms.uKesim?.value ?? 0, p.taraf);
+        mat = derinlikMalzemesi(p.mat.uniforms.uHarita?.value ?? null, p.mat.uniforms.uKesim?.value ?? 0, p.taraf, null, kafaAl(p.mat.uniforms));
       mat.polygonOffset = true;
       mat.polygonOffsetFactor = 1;
       mat.polygonOffsetUnits = 2;
@@ -326,6 +332,7 @@ const cogalt = (o, mat) => {
 
 // Odanın parçaları.  Yerinden oynamayan dolu parçalar tek geometride toplanır (yüzüne ve gölge atıp atmadığına göre en çok birkaç aralık); oynayanlar kendi matrisini izler.
 //   Çoğaltılmış parça (InstancedMesh) kendi başına kalır, yerlerini ve sayısını aslından okur.
+//   Köşeleri malzemesinde oynayan parça (rüzgârda çimen): nesne.userData.sallanir = true; ön derinliğe girmez, yoksa kendi duran hâlinin arkasında kaybolur
 //   film.duran: hiç kıpırdamayan gruplar      film.lambaDisi: lamba gölgesine girmeyenler
 export function odaParcalari(film) {
   const duran = new Set(),
@@ -360,6 +367,7 @@ export function odaParcalari(film) {
       taraf: a.side,
       anaTaraf: gt,
       lambaDisi: dis.has(o),
+      sallanir: !!o.userData.sallanir,
       get gorunur() {
         m.geometry = o.geometry;
         if (o.isInstancedMesh) m.count = o.count;

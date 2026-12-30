@@ -112,6 +112,30 @@ The eyes, head, body (`body`), face and hand of one reaction are separate keys. 
 
 The body finds the movement in between: eyes lead the head, the head leads the chest, the chest leads the hips, and a planted foot stays planted. The engine tries to keep joints within what a person can do and to steer hands around the body; the movement check catches what slips through and tells you. All fields are described at the top of `1-oyun/cekirdek/nota.js`; working examples are `sablon/oyun.js` and `filmler/ornek/oyun.js`. Walking is in `1-oyun/cekirdek/yuruyus.js`.
 
+### The look
+
+A new film starts in the drawn style: two-tone light, painted cloth, pen-like outlines and an oil-painted room. The line that picks it is `gorunum: 'cizim'` in `film.js`; delete it to get the shaded 3D look. To compare the two on one frame:
+
+```
+node 4-cizim/cek.mjs filmler/myfilm --foto 1.5 --gorunum yeni
+```
+
+The picture lands in `filmler/myfilm/cikti/gorunum/foto/`; the film itself does not change. The parts can be switched one by one, the list is in `4-cizim/gorunum.js`.
+
+![Left: the 3D look. Middle: the drawn style. Right: the room with a window](belgeler/gorunus.jpg)
+
+The room on the right is a ready recipe: a sunbeam, dust in the air, light bouncing off the floor, worn edges. To try it, copy `filmler/tarifler/pencere.js` into your film's folder as `sahne.js`.
+
+### Comment card
+
+When you answer a viewer's comment, show it in place of the title. In `yazi.js`:
+
+```js
+kart: [{ t0: 0.4, t1: 3, ad: 'ece', metin: 'Loved it, when is the next one?', begeni: 12 }],
+```
+
+`t0` and `t1` are the seconds it is on screen, `ad` is the name, `metin` the comment, `begeni` the likes. The other fields are at the top of `4-cizim/kart.js`.
+
 ## Use your own character
 
 Try the second character that comes along first: in `filmler/ornek/oyun.js` write `ORNEK2` instead of `ORNEK`, then run `node motor.mjs film ornek`. Same film, different actor:
@@ -148,7 +172,7 @@ If something looks wrong, put a settings file with the same name next to the mod
 }
 ```
 
-`topuk` is the angle of a high heel (measured if you leave it out), `malzeme` picks cloth, leather or metal by material name, `yay` is the stiffness of hair and skirt. All fields are listed at the top of `1-oyun/karakter.mjs`.
+`topuk` is the angle of a high heel (measured if you leave it out), `malzeme` picks cloth, leather or metal by material name, `yay` is the stiffness of hair and skirt. A VRoid skirt moves with the legs when the character bends, crouches or stands up; `"etek": false` turns that off for one character. For long hair that falls over the face, use `"tara": "hair"`. All fields are listed at the top of `1-oyun/karakter.mjs`.
 
 Before you use a character made by someone else, check its license; the `karakter` command also shows the permissions stored in the file.
 
@@ -213,7 +237,7 @@ Five stages run in order and talk to each other only through files. The format i
 | `4-cizim` | light, shadow, motion blur and depth of field with three.js | Chromium, graphics card |
 | `5-ses` | mixing, joining, final check | FFmpeg |
 
-Measured on a GTX 1650 (4 GB): the 3 second template takes 15 s, the 12.5 second sample 45 to 75 s (depending on free memory), a 30 second film with two characters about a minute and a half.
+Measured on a GTX 1650 (4 GB): the 3 second template takes 15 s, the 12.5 second sample 40 to 75 s (depending on free memory), a 30 second film with two characters about a minute and a half.
 
 ## Good to know
 
@@ -224,6 +248,7 @@ Measured on a GTX 1650 (4 GB): the 3 second template takes 15 s, the 12.5 second
 ## Known issues
 
 - **A camera cut inside one shot.** The shake check can take the cut for a camera shake, and then `teslim` does not pass. Write what comes after the cut as a separate shot in `film.js`.
+- **Skirts in a deep sit.** When the knees come close to the chest, the front of a VRoid skirt can bunch up between the legs. Raise the seat, film from the side, or try `"etek": false` for that character.
 - **No see-through or wet characters.** If a film asks for a character that fades like a ghost or gets wet in the rain, the render stops and says why.
 - **Characters made outside VRoid Studio have not been tried.** Facial movement is mapped to the model's own VRM expressions, so fine expressions may be lost. Check with `node motor.mjs karakter <NAME>` first.
 

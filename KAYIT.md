@@ -20,11 +20,11 @@ Tek komut `motor.mjs`: girdisi değişmeyen aşamayı ve planı atlar. Ortak bir
 | | `en`, `boy`: dikey 1080x1920, yatay 1920x1080 |
 | | planın `sahne: 'sokak.js'` alanı: o plan başka mekânda geçer; yazılmazsa `sahne.js` |
 | | `yazi: 'yazi.js'`: ekrandaki yazılar; yazılmazsa filmde yazı yok |
-| | `gorunum`: görünüşün ağır parçaları; yazılmazsa hepsi açık, `'yalin'` hiçbiri. Liste: `4-cizim/gorunum.js` |
+| | `gorunum`: görünüşün ağır parçaları; `'cizim'` elle çizilmiş gibi (yeni film böyle açılır), yazılmazsa gölgeli üç boyutlu görünüş, `'yalin'` hiçbiri. Liste: `4-cizim/gorunum.js` |
 | | `kabul: [{ plan?, kim?, eklem?, olcu, neden }]`: denetimin bulduğu ama bilerek bırakılan kusur; nedeni yazılmazsa denetim durur. `titreme` izni sarsıntıyı da geçirecekse `sarsinti: <px>` ister |
 | | `izin: [[t0, t1, 'siyah']]`: bitmiş filmde bilerek kararan (`siyah`), duran (`donuk`) ya da susan (`sessiz`) aralık |
 | `oyun.js` | planların oyunu ve kamerası (1. aşama okur) |
-| `sahne.js` | oda, eşya, ışık (4. aşama okur) |
+| `sahne.js` | oda, eşya, ışık (4. aşama okur). Döndürdüğü `sis` (bir `THREE.Fog`): açık havada uzak yumuşar, oyuncuya değmez. `malzeme.userData.net = true`: çizim stilinin yağlı boyası o yüzeye değmez (okunacak tabela). `nesne.userData.sallanir = true`: köşeleri malzemesinde oynayan parça (rüzgârda çimen) |
 | `satirlar.js` | filmin sözleri: kim, ne zaman, hangi ses dosyası, kelime zamanları. Ağız, ses ve altyazı buradan okur |
 | `yazi.js` | üst başlık, altyazı, filmin kendi yazı katmanı (4. aşama okur); alanları `4-cizim/yazi.js`'in başında |
 | `ses.mjs` | ses kanalları (5. aşama okur) |

@@ -55,7 +55,10 @@ renderer.debug.onShaderError = (g, p, v, f) => {
       .filter(Boolean)
       .join(' ')
       .trim() || g.getProgramInfoLog(p);
-  kopuk ??= new Error('gölgelendirici derlenmedi: ' + m.slice(0, 500));
+  const kaynak = g.getShaderSource(f) ?? '',
+    durum = `köşe ${g.getShaderParameter(v, g.COMPILE_STATUS)}, piksel ${g.getShaderParameter(f, g.COMPILE_STATUS)}, bağlama ${g.getProgramParameter(p, g.LINK_STATUS)}, bağlam kayıp ${g.isContextLost()}`,
+    kim = [/#define SHADER_NAME (\S+)/.exec(kaynak)?.[1], ...(kaynak.match(/^#define (?:TEN|YUZ|SAC|GOZ|GOLGE_ALIR|USE_\w+)\b/gm) ?? []).map(x => x.slice(8)), ...(kaynak.match(/uniform \w+ (?:uHava|uAsin|uTenK|uYU|uGuc)\b/g) ?? []).map(x => x.split(' ')[2])].filter(Boolean).join(' ');
+  kopuk ??= new Error(`gölgelendirici derlenmedi [${durum}] [${kim}] ${kaynak.length} harf: ${m}`.slice(0, 900));
   throw kopuk;
 };
 const kart = (() => {
@@ -121,7 +124,7 @@ window.hazir = (async () => {
     mekandakiler = FILM.planlar.filter(p => (p.sahne ?? 'sahne.js') === sahne).map(p => p.ad),
     acilan = Q.get('planlar')?.split(',') ?? mekandakiler,
     kadro = await kadroOku(FILM.ad, acilan),
-    dokunus = await dokunusOku(FILM.ad, acilan);
+    dokunus = await dokunusOku(FILM.ad, acilan, gorunum.boya);
   if (mekandakiler.every(p => acilan.includes(p)))
     for (const a of Object.keys(S.oyuncular ?? {}))
       if (!kadro[a]) console.warn(`${sahne}: oyuncular içinde "${a}" için ayar var, ama bu mekânın hiçbir planında oynamıyor`);

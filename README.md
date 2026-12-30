@@ -110,6 +110,30 @@ Bir tepkinin gözü, başı, bedeni (`body`), yüzü ve eli ayrı anahtarlardır
 
 Aradaki hareketi beden kendisi bulur: göz başı, baş göğsü, göğüs kalçayı çeker, basan ayak yerinden oynamaz. Motor eklemleri insanın yapabileceği sınırlarda tutmaya, eli bedenin dışından dolaştırmaya çalışır; kaçanı denetim yakalar ve söyler. Bütün alanlar `1-oyun/cekirdek/nota.js`'in başında, çalışan örnekleri `sablon/oyun.js` ve `filmler/ornek/oyun.js`'te. Yürüyüş `1-oyun/cekirdek/yuruyus.js`'te.
 
+### Görünüş
+
+Yeni film çizim stiliyle açılır: iki tonlu ışık, boyalı kumaş, kalem gibi dış çizgi, yağlı boya oda. Seçen satır `film.js`'te `gorunum: 'cizim'`; satırı silersen gölgeli üç boyutlu görünüşe döner. Bir karedeki farkı görmek için:
+
+```
+node 4-cizim/cek.mjs filmler/ilkfilm --foto 1.5 --gorunum yeni
+```
+
+Resim `filmler/ilkfilm/cikti/gorunum/foto/` altına düşer, filmin kendisi değişmez. Parçaları tek tek açmak için liste `4-cizim/gorunum.js`'te.
+
+![Solda üç boyutlu görünüş, ortada çizim stili, sağda pencereli oda](belgeler/gorunus.jpg)
+
+Sağdaki oda hazır bir tarif: güneş huzmesi, havada uçuşan toz, yerden seken ışık, aşınmış köşeler. Denemek için `filmler/tarifler/pencere.js`'i filminin klasörüne `sahne.js` adıyla kopyala.
+
+### Yorum kartı
+
+Bir izleyici yorumuna cevap veriyorsan, üst başlığın yerine yorumu koy. `yazi.js`'te:
+
+```js
+kart: [{ t0: 0.4, t1: 3, ad: 'ece', metin: 'Çok güzel olmuş, devamı ne zaman?', begeni: 12 }],
+```
+
+`t0` ve `t1` göründüğü saniyelerdir. Öteki alanlar `4-cizim/kart.js`'in başında.
+
 ## Kendi karakterini koy
 
 Önce yanında gelen ikinci karakterle dene: `filmler/ornek/oyun.js`'te `ORNEK` yerine `ORNEK2` yaz, sonra `node motor.mjs film ornek`. Aynı film, başka oyuncu:
@@ -146,7 +170,7 @@ Bir şey yanlış görünürse modelin yanına aynı adla bir ayar dosyası koy,
 }
 ```
 
-`topuk` topuklu ayakkabının açısıdır (yazılmazsa ölçülür), `malzeme` ada göre kumaş, deri, metal seçer, `yay` saçın ve eteğin sertliğidir. Alanların hepsi `1-oyun/karakter.mjs`'in başında.
+`topuk` topuklu ayakkabının açısıdır (yazılmazsa ölçülür), `malzeme` ada göre kumaş, deri, metal seçer, `yay` saçın ve eteğin sertliğidir. VRoid eteği eğilirken, çömelirken ve kalkarken bacakla birlikte hareket eder; bir karakterde istemezsen `"etek": false`. Yüzün önüne düşen uzun saç için `"tara": "hair"`. Alanların hepsi `1-oyun/karakter.mjs`'in başında.
 
 Başkasının yaptığı bir karakteri kullanmadan önce lisansına bak; `karakter` komutu dosyanın içinde yazan izinleri de gösterir.
 
@@ -211,7 +235,7 @@ Beş aşama sırayla koşar ve birbirleriyle yalnız dosya üzerinden konuşur. 
 | `4-cizim` | three.js ile ışık, gölge, hareket bulanıklığı, alan derinliği | Chromium, ekran kartı |
 | `5-ses` | karıştırma, birleştirme, son denetim | FFmpeg |
 
-Ölçülen süreler (GTX 1650, 4 GB): 3 saniyelik şablon 15 sn, 12,5 saniyelik örnek 45-75 sn (boş belleğe göre), iki kişilik 30 saniyelik bir film yaklaşık 1,5 dakika.
+Ölçülen süreler (GTX 1650, 4 GB): 3 saniyelik şablon 15 sn, 12,5 saniyelik örnek 40-75 sn (boş belleğe göre), iki kişilik 30 saniyelik bir film yaklaşık 1,5 dakika.
 
 ## Bilmen gerekenler
 
@@ -223,6 +247,7 @@ Beş aşama sırayla koşar ve birbirleriyle yalnız dosya üzerinden konuşur. 
 ## Bilinen sorunlar
 
 - **Tek plan içinde kamera kesmesi.** Titreme denetimi kesmeyi sarsıntı sanabilir, `teslim` de bu yüzden geçmez. Kesmeden sonrasını `film.js`'te ayrı plan olarak yaz.
+- **Derin oturuşta etek.** Dizler göğse yaklaşınca VRoid eteğinin önü iki bacağın arasında toplanabilir. Oturağı yükselt, kadrajı yandan al ya da o karakterde `"etek": false` dene.
 - **Yarı saydam ve ıslak karakter yok.** Hayalet gibi solan ya da yağmurda ıslanan bir karakter istenirse çekim durur ve nedenini yazar.
 - **VRoid Studio dışında yapılmış karakterler denenmedi.** Yüz hareketleri modelin kendi VRM ifadelerine çevrilir, ince mimikler kaybolabilir. Önce `node motor.mjs karakter <AD>` ile bak.
 

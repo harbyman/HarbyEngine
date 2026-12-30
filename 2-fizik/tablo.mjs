@@ -5,7 +5,7 @@
 import { ruzgarPayi } from './yay_ayari.mjs';
 const TUR = { sphere: 0, capsule: 1 };
 
-export function tabloKur(govde) {
+export function tabloKur(govde, etek = null) {
   const m = govde.vrm.springBoneManager;
   if (!m || !m.joints.size) return null;
   m._sortJoints();
@@ -91,7 +91,7 @@ export function tabloKur(govde) {
       k = s.tail ? s.tail.toArray() : o;
     return { tur, dugum: no.get(c), yer: o, boy: k.map((x, i) => x - o[i]), yaricap: s.radius || 0, ic: !!s.inside };
   });
-  return {
+  const D = {
     dugum,
     ust,
     govde: govdeD,
@@ -101,4 +101,6 @@ export function tabloKur(govde) {
     kemik: sirali.map(j => j.bone),
     durus: dugum.map(o => [...o.position.toArray(), ...o.quaternion.toArray(), ...o.scale.toArray()]),
   };
+  etek?.carpma(D);
+  return D;
 }

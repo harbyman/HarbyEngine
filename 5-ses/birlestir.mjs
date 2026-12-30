@@ -144,8 +144,9 @@ export const videoAyari = ad => [
 ];
 // Dikiş (film.dikis, ortak/dizi.js): iki parçanın birleştiği yerde yalnız iki komşu plan yeniden kodlanır; kare sayısı değişmez.
 //   erit: öncekinin son iki karesi sonrakinin ilk karesiyle (%20, %40), sonrakinin ilk iki karesi öncekinin son karesiyle (%60 yeni, %80 yeni) karışır
+//     kare: 5   daha uzun erime: kesmenin iki yanında beşer kare (yazılmazsa 2).  Karşı planın donmuş karesi karışır, o yüzden yarım saniyeyi geçmesin
 //   karart: önceki son sekiz karede siyaha iner, sonraki ilk sekiz karede siyahtan çıkar
-function dikisYap(dikis, planlar, klasor, ek, gecici, fps) {
+export function dikisYap(dikis, planlar, klasor, ek, gecici, fps) {
   if (!dikis?.length) return;
   const kod = videoAyari(kodlayiciSec()),
     bul = ad =>
@@ -173,13 +174,14 @@ function dikisYap(dikis, planlar, klasor, ek, gecici, fps) {
   };
   const tek = (n, bas) => `[${n}:v]trim=start_frame=${bas}:end_frame=${bas + 1},loop=loop=-1:size=1:start=0,setpts=N/FRAME_RATE/TB`;
   const no = `round(T*${fps})`; // karenin sırası; süzgecin kendi sayacı sürüme göre 0'dan ya da 1'den başlıyor
-  for (const { once, sonra, tur } of dikis) {
+  for (const { once, sonra, tur, kare: h = 2 } of dikis) {
+    if (!Number.isInteger(h) || h < 1 || h > 8) throw hata(`dikiş: kare 1-8 arası tam sayı olmalı: ${once} / ${sonra}`);
     const a = bul(once),
       b = bul(sonra),
       A = a.dosya,
       B = b.dosya,
       n = a.kare;
-    if (n < 9 || b.kare < 9) throw hata(`dikiş: plan çok kısa: ${once} / ${sonra}`);
+    if (n < 9 || b.kare < 9 || n < h * 2 || b.kare < h * 2) throw hata(`dikiş: plan çok kısa: ${once} / ${sonra}`);
     if (tur === 'karart') {
       a.dosya = yaz(a, [A], `[0:v]fade=t=out:start_frame=${n - 8}:nb_frames=8[o]`);
       b.dosya = yaz(b, [B], '[0:v]fade=t=in:start_frame=0:nb_frames=8[o]');
@@ -188,12 +190,12 @@ function dikisYap(dikis, planlar, klasor, ek, gecici, fps) {
     a.dosya = yaz(
       a,
       [A, B],
-      `${tek(1, 0)}[k];[0:v]setpts=N/FRAME_RATE/TB[v];[v][k]blend=shortest=1:all_expr='if(lt(${no},${n - 2}),A,A+(B-A)*0.2*(${no}-${n - 3}))'[o]`,
+      `${tek(1, 0)}[k];[0:v]setpts=N/FRAME_RATE/TB[v];[v][k]blend=shortest=1:all_expr='if(lt(${no},${n - h}),A,A+(B-A)*(${no}-${n - h - 1})/${2 * h + 1})'[o]`,
     );
     b.dosya = yaz(
       b,
       [B, A],
-      `${tek(1, n - 1)}[k];[0:v]setpts=N/FRAME_RATE/TB[v];[v][k]blend=shortest=1:all_expr='if(gt(${no},1),A,B+(A-B)*(0.6+0.2*${no}))'[o]`,
+      `${tek(1, n - 1)}[k];[0:v]setpts=N/FRAME_RATE/TB[v];[v][k]blend=shortest=1:all_expr='if(gte(${no},${h}),A,B+(A-B)*(${h + 1}+${no})/${2 * h + 1})'[o]`,
     );
   }
 }

@@ -47,6 +47,7 @@ Licensed under the VRM Public License 1.0 (https://vrm.dev/licenses/1.0/). The p
 - **three.js** (MIT, (c) 2010-2026 three.js authors): the ACES tone curve in `4-cizim/son.js` (Stephen Hill's fit, first published in BakingLab, MIT, (c) 2016 MJP) and, in `4-cizim/govde.glsl.js`, the derivative-based tangent frame and the bump mapping (after Morten Mikkelsen, "Bump Mapping Unparametrized Surfaces on the GPU"). `4-cizim/golge.js` changes three.js's own shadow code while it runs.
 - **three-vrm** (MIT, (c) 2019-2026 pixiv Inc.): the spring bone calculation in `2-fizik/` gives the same result as the library's and follows its order of steps; the outline and the two-tone shading ramp in `4-cizim/govde.glsl.js` follow its MToon material.
 - **Hash without Sine** (MIT, (c) 2014 David Hoskins, https://www.shadertoy.com/view/4djSRW): the noise function in `4-cizim/bulanik.js`.
+- **Value noise hash** (MIT, (c) Inigo Quilez, https://www.shadertoy.com/view/4sfGzS): the 3D hash in `4-cizim/hava.js` and `ortak/oda/atolye.js`.
 - **Distance functions** (MIT, (c) Inigo Quilez, https://iquilezles.org/articles/distfunctions/): the ellipsoid, capsule and smooth minimum in `tools/karakter_uret.mjs`.
 
 The MIT license text of these projects:
@@ -55,6 +56,9 @@ The MIT license text of these projects:
 
 ### Published techniques used, written from scratch
 
+- Cloth solver in `2-fizik/`: Miles Macklin and others, "XPBD: Position-Based Simulation of Compliant Constrained Dynamics", 2016.
+- Oil paint filter in `4-cizim/yagli.js`: the Kuwahara filter, after Giuseppe Papari and others, "Artistic Edge and Corner Enhancing Smoothing", 2007.
+- Bounce light in `ortak/oda/sekme.js`: Alexander Keller, "Instant Radiosity", 1997.
 - Interleaved gradient noise and the 13-sample bloom downsampling: Jorge Jimenez, "Next Generation Post Processing in Call of Duty: Advanced Warfare", SIGGRAPH 2014.
 - Curvature on triangle meshes: Szymon Rusinkiewicz, "Estimating Curvatures and Their Derivatives on Triangle Meshes", 2004.
 - Second-order spring with frequency, damping and response: t3ssel8r, "Giving Personality to Procedural Animations using Math".

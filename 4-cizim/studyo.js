@@ -15,7 +15,7 @@ const renkYaz = (hedef, renk, guc) => {
   }
 };
 
-export function studyoKur({ en, boy }) {
+export function studyoKur({ en, boy, gorunum = {} }) {
   const U = {
     uAnaY: V(),
     uAnaR: V(),
@@ -39,6 +39,8 @@ export function studyoKur({ en, boy }) {
     uAoK: { value: 0 },
     uFaz: { value: new THREE.Vector2(0, 0.5) },
     uSuz: { value: new THREE.Vector4(...TAM) },
+    uTenK: { value: 0 }, uYuzT: { value: 0.85 }, // ışık tarifinde ten: 0-1, derinin altından geçen ışık (govde.glsl.js)
+    uTenA: { value: new THREE.Vector2(0.4, 1 / 12) }, // gölge haritasında bir metre: yatay, derinlik
   };
   const ana = new THREE.DirectionalLight(0xffffff, 0),
     on = new THREE.DirectionalLight(0xffffff, 0),
@@ -83,6 +85,8 @@ export function studyoKur({ en, boy }) {
   }
   // ana ışığın yeri ve yönü plan başına golge.js'te (yerlestir) kurulur; burada her an renkler ve bakış uzayı yönleri
   function kur(I, kamera, oyuncular) {
+    U.uTenK.value = I.ten ?? (gorunum.boya ? 0.8 : 0);
+    U.uYuzT.value = I.yuzTavan ?? (gorunum.boya ? 0.52 : 0.85); // düz yüzün parlaklık tavanı (duzisik)
     const G = kamera.matrixWorldInverse;
     yaz(U, I, G);
     bak(U.uUst.value, [0, 1, 0], G);

@@ -1,6 +1,7 @@
 // yazi.js: filmin yazıları.  Bitmiş karenin üstüne çizilir; bulanıklık, gren ve kenar koyuluğu yazıya değmez.
 //   film.js'te  yazi: 'yazi.js'  yazıyorsa filmin o dosyası okunur:   export const YAZI = { ust, satirlar, ... }
 //     ust       üst başlık: 'metin' (bütün film boyunca) ya da [{ t0, t1, metin }]
+//     kart      izleyici yorumu kartları, üst başlığın yerinde: [{ t0, t1, ad, metin, begeni }] (alanları kart.js'in başında); kart varken üst başlık çizilmez
 //     satirlar  filmin sözleri (satirlar.js): { ad: { kim, bas, sure, kelime: [[yazı, başı, sonu], ...], kes?, obek?, yer? } }
 //               kelimeler sözün kendi saatinde; kes: sözün kesildiği film anı; obek, yer: yalnız bu sözde geçerli (yer: yazının orta yüksekliği)
 //     obek      ekranda bir seferde en çok kaç kelime (3)       kuyruk    son kelimeden sonra kaç sn kalır (0,30)       ustuste   iki kişi aynı anda konuşunca iki yazı üst üste (yoksa son konuşan)
@@ -9,6 +10,7 @@
 // Tasarım ölçüsü dikey filmde 1080x1920, yatayda 1920x1080.
 import * as THREE from 'three';
 import { gecis, TamEkran } from './tamekran.js';
+import { kartDenetle, kartAni, kartCiz, kartGirisi } from './kart.js';
 
 const YAZITIPI = '"ArchivoBlack", "Archivo Black", "Arial Black", sans-serif';
 const RENK = ['#FF9A3D', '#3DF2B0', '#8FD3FF', '#C59BFF', '#FF6B6B', '#FFD84D']; // rengi yazılmayan oyuncular, ilk söze giriş sırasıyla
@@ -16,7 +18,7 @@ export const DUZEN = {
   dikey: { en: 1080, alt: { y: 1470, boy: 76, en: 900 }, ust: { y: 330, boy: 58, en: 900 } }, // üst başlık Instagram'ın üst çubuğunun altında
   yatay: { en: 1920, alt: { y: 936, boy: 60, en: 1400 }, ust: { y: 92, boy: 46, en: 1500 } },
 };
-const ALANLAR = ['ust', 'satirlar', 'obek', 'kuyruk', 'ustuste', 'renk', 'yer', 'ciz', 'yazitipi'];
+const ALANLAR = ['ust', 'satirlar', 'obek', 'kuyruk', 'ustuste', 'renk', 'yer', 'ciz', 'yazitipi', 'kart'];
 const kis = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   cikis3 = u => 1 - (1 - kis(u)) ** 3;
 
@@ -125,10 +127,12 @@ export async function yaziKur({ renderer, en, boy, FILM }) {
     ustY = YAZI.yer?.ust ?? D.ust.y,
     ekran = new TamEkran(renderer),
     L = obekle(YAZI.satirlar, YAZI);
+  if (YAZI.kart) kartDenetle(YAZI.kart);
   const ustler = !YAZI.ust ? [] : typeof YAZI.ust === 'string' ? [{ t0: -1, t1: 1e9, metin: YAZI.ust }] : YAZI.ust.map(u => ({ ...u }));
   const bant = {
     alt: L.length && new Bant(ekran, olcek, boy, { y: altY - D.alt.boy * 6, en: D.en, yuk: D.alt.boy * 9 }),
     ust: ustler.length && new Bant(ekran, olcek, boy, { y: ustY - D.ust.boy * 2.4, en: D.en, yuk: D.ust.boy * 4.8 }),
+    kart: YAZI.kart?.length && new Bant(ekran, olcek, boy, { y: 120, en: D.en, yuk: 800 }),
     film: YAZI.ciz && new Bant(ekran, olcek, boy, { y: 0, en: D.en, yuk: (D.en * boy) / en }),
   };
 
@@ -237,7 +241,9 @@ export async function yaziKur({ renderer, en, boy, FILM }) {
   return {
     ciz(t, nereye) {
       if (bant.film) bant.film.ciz(t.toFixed(4), g => YAZI.ciz(g, t, { en: D.en, boy: (D.en * boy) / en }), nereye);
-      const u = ustler.find(x => t >= x.t0 && t < x.t1);
+      const kn = YAZI.kart ? kartAni(YAZI.kart, t) : -1;
+      if (kn >= 0) bant.kart.ciz(`${kn}:${kartGirisi(YAZI.kart[kn], t).toFixed(4)}`, g => kartCiz(g, YAZI.kart, kn, t), nereye);
+      const u = kn < 0 && ustler.find(x => t >= x.t0 && t < x.t1);
       if (u) bant.ust.ciz(u.metin, g => ustCiz(g, u.satir), nereye);
       const A = L.filter(o => t >= o.t0 && t < o.t1).slice(YAZI.ustuste ? -2 : -1);
       if (A.length)

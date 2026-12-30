@@ -19,10 +19,14 @@ export async function kadroOku(film, planlar) {
   return K;
 }
 // karakterlerin malzeme dokunuşları (models/<AD>.json): { kim: [[desen, { ... }], ...] }
-export async function dokunusOku(film, planlar) {
+// boyali: açıksa boyalı görünüşün satırları da eklenir
+export async function dokunusOku(film, planlar, boyali = false) {
   const T = {};
   for (const h of await Promise.all(planlar.map(p => al(film, p, 'json').then(c => c.json()))))
-    for (const [ad, o] of Object.entries(h.oyuncu)) if (o.malzeme) T[ad] = o.malzeme.map(([desen, d]) => [new RegExp(desen), d]);
+    for (const [ad, o] of Object.entries(h.oyuncu)) {
+      const L = [...(o.malzeme ?? []), ...((boyali && o.boyali) || [])];
+      if (L.length) T[ad] = L.map(([desen, d]) => [new RegExp(desen), d]);
+    }
   return T;
 }
 

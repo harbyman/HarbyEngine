@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { KOSE, PIKSEL } from './govde.glsl.js';
 import { malzemeSayilari } from './malzeme_tablo.js';
+import { kafasi } from './duzkafa.js';
 import { odaMalzemesi } from './odamalzeme.js';
 import { hamDoku } from './dokular.js';
 const V = a => ({ value: a.length === 2 ? new THREE.Vector2(...a) : a.length === 3 ? new THREE.Vector3(...a) : new THREE.Vector4(...a) }),
@@ -54,7 +55,7 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
         vertexShader: KOSE,
         fragmentShader: PIKSEL,
         defines: D,
-        uniforms: { ...(m.cam && oyuncu), uRenk: V((m.renk || ham.color.toArray()).slice()), uHarita: S(ham.map) },
+        uniforms: { ...kafasi(oyuncu), ...(m.cam && oyuncu), uRenk: V((m.renk || ham.color.toArray()).slice()), uHarita: S(ham.map) },
         side: ham.side,
       }),
     };
@@ -63,7 +64,7 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
     goz = m.tur === 'goz',
     kesim = ham.alphaTest > 0,
     D = { [m.tur.toUpperCase()]: 1 },
-    yansir = m.yansima * (0.12 + 1.3 * m.vernik) > 0.01;
+    yansir = !!m.boya || m.yansima * (0.12 + 1.3 * m.vernik) > 0.01;
   const govde = {
     uRenk: V(ham.color.toArray().map((c, i) => c * (m.renkCarpani?.[i] ?? 1))),
     uOrtu: S(ham.opacity * m.ortu),
@@ -74,6 +75,7 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
     uKaldir: V(m.kaldir),
   };
   const u = {
+    ...kafasi(oyuncu),
     ...govde,
     ...isik,
     ...oyuncu,
@@ -81,6 +83,13 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
     uKenarPay: S(m.kenar * (1 + 0.8 * m.siyah)),
     uKayma: S(m.tur === 'yuz' ? 0 : (mt.shadingShiftFactor ?? 0)),
   };
+  if (gorunum.boya && m.tur === 'sac') D.BOYASAC = 1;
+  if (m.notr) D.NOTR = 1;
+  if (gorunum.duzisik) D.DUZISIK = 1;
+  if (oyuncu && gorunum.govdecizik) D.GOVDECIZIK = 1;
+  if (oyuncu && gorunum.govdeduz) D.GOVDEDUZ = 1;
+  if (gorunum.yuzgolge && m.tur === 'yuz') D.YUZGOLGE = 1;
+  if (gorunum.yuzgolge && /EyeIris/.test(ad)) D.GOZBOYA = 1;
   if (ham.map) D.HARITA = 1;
   if (kesim) D.KESIM = 1;
   if (saydam) D.SAYDAM = 1;
@@ -119,8 +128,7 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
       u.uNormalH = S(await doku(J.normalTexture, false));
       u.uNormalG = V([g, -g]);
     }
-    const [desen, pay] = gorunum.parlama ? [/./, 1] : [],
-      uzun = desen?.test(ad) && (D.PARLAMA || yansir) ? pay : 0;
+    const uzun = gorunum.parlama && (D.PARLAMA || yansir) ? m.serit : 0;
     if (uzun) D.UZUN = 1;
     if (m.beyaz) {
       D.BEYAZ = 1;
@@ -130,6 +138,13 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
       D.DOKUMA = m.dokuma.izdusum ? 2 : 1;
       u.uDokumaH = S(await hamDoku('kumas_' + m.dokuma.doku));
       u.uDokuma = V([1 / m.dokuma.karo, m.dokuma.puruz, m.dokuma.oyuk]);
+      if (m.boya) {
+        const b = m.boya;
+        D.BOYA = 1;
+        u.uPbrH = S(await hamDoku('pbr_' + b.doku));
+        u.uPbr = V([b.metal ?? 0, b.puruz?.[0] ?? 1, b.puruz?.[1] ?? 0, b.isilti ?? 1]);
+        u.uFirca = S(b.firca ?? 0.3);
+      }
     }
     Object.assign(ortak, { uzun, dokuma: m.dokuma && !m.dokuma.izdusum ? { karo: m.dokuma.karo, deger: u.uDokuma } : null }); // karo boyu oyuncu.js'te uv ölçüsüyle çarpılır
     Object.assign(u, {
@@ -167,12 +182,15 @@ export async function malzemeKur({ parser, ham, model, ek, isik, oyuncu, kontur:
   const cizgili =
     !goz &&
     !saydam &&
+    m.dis &&
     (m.tur === 'sac' || (typeof mt.outlineWidthMode === 'string' && mt.outlineWidthMode !== 'none' && mt.outlineWidthFactor > 0));
   if (cizgili) {
     const C = { KONTUR: 1 };
     if (ham.map) C.HARITA = 1;
     if (kesim) C.KESIM = 1;
-    const uc = { ...govde, uKontur: S(konturKalin), uKonturHarita: S(null) };
+    if (gorunum.cizgi) C.KALEM = 1;
+    if (m.tur === 'ten' || m.tur === 'yuz') C.TENCIZGI = 1;
+    const uc = { ...kafasi(oyuncu), ...govde, uAnaY: isik.uAnaY, uKontur: S(konturKalin), uKonturHarita: S(null) };
     if (mt.outlineWidthMultiplyTexture) {
       C.KONTUR_HARITASI = 1;
       uc.uKonturHarita.value = await doku(mt.outlineWidthMultiplyTexture, false);

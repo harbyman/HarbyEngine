@@ -1,3 +1,4 @@
+import { KALIN } from './etek.mjs';
 // cekirdek.mjs: yay hesabının kendisi.  Formül three-vrm 3.x VRMSpringBoneJoint.update ile aynı; yalnız düz sayı dizileri.
 //   const c = cekirdekKur(tablo, engel)
 //   c.basla(govde)                          yaylar durağan hâlinde, hız sıfır
@@ -181,7 +182,21 @@ export function cekirdekKur(D, engel = [], { gercekBoy = false } = {}) {
     ny_ = by + dy * s;
     nz = bz + dz * s;
   }
+  // etek zinciri uyluğa değerse kendi yanına itilir (etek.mjs)
+  function uyluktan(i, bx, by, bz, boy, r0) {
+    const e = D.yay[i].etek, k = e.kok * 12;
+    for (let b = 0; b < 2; b++) {
+      const h = D.uyluk[b].u * 12, L = D.uyluk[b].diz, n = e.yon[b], a = [0, 0, 0], v = [0, 0, 0], c = [nx - W[h + 9], ny_ - W[h + 10], nz - W[h + 11]];
+      let aa = 0, ca = 0, vv = 0;
+      for (let r = 0; r < 3; r++) { a[r] = W[h + r] * L[0] + W[h + 3 + r] * L[1] + W[h + 6 + r] * L[2]; aa += a[r] * a[r]; ca += c[r] * a[r]; v[r] = W[k + r] * n[0] + W[k + 3 + r] * n[1] + W[k + 6 + r] * n[2]; vv += v[r] * v[r]; }
+      const s = Math.max(0, Math.min(1, ca / aa)), r = KALIN(s) + r0 * 0.7 + 0.004, l = Math.sqrt(vv);
+      let cc = 0, dn = 0;
+      for (let j = 0; j < 3; j++) { c[j] -= a[j] * s; v[j] /= l; cc += c[j] * c[j]; dn += c[j] * v[j]; }
+      if (cc < r * r) it(bx, by, bz, boy, v[0], v[1], v[2], -dn + Math.sqrt(Math.max(0, dn * dn - cc + r * r)));
+    }
+  }
   function carpistir(i, bx, by, bz, boy, r) {
+    if (D.yay[i].etek) uyluktan(i, bx, by, bz, boy, r);
     for (let k = cBas[i]; k < cBas[i + 1]; k++) {
       const c = cSira[k],
         w = c * 7,

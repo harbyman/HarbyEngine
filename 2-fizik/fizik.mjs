@@ -2,9 +2,10 @@
 //   const f = fizikKur(govde, { yay, engel });   her adımda: govde.poz(p); f.topla();   sonra: f.kos({ yumusak: k => 0-1, ruzgar: k => [x, y, z] })
 //   -> { kemik: [düğüm], don: Float64Array(adım × kemik × 4), ayrilik }
 // Baş: yaylar durağan hâlinden bırakılır, ilk pozda durulana kadar dinlenir (en az OTUR, en çok OTUR_ENCOK sn; az sönümlü etek 1 sn'de durulmuyor); ardından gelen ön oyun (plandan önceki 1 sn) ivmeyi kurar.  Çekimde baştan ısıtma yok.
-import { yayAyarla, TARA } from './yay_ayari.mjs';
+import { yayAyarla } from './yay_ayari.mjs';
 import { tabloKur } from './tablo.mjs';
 import { cekirdekKur } from './cekirdek.mjs';
+import { etekKur } from './etek.mjs';
 const OTUR = 1.0,
   OTUR_ENCOK = 12,
   DURGUN = 5e-5,
@@ -17,12 +18,14 @@ export function fizikKur(govde, { yay = null, engel = [] } = {}) {
   if (!govde.yayAyarli) {
     yayAyarla(govde, yay);
     govde.yayAyarli = true;
+    govde.etek = govde.dugumler.some(d => /^(Kum|Pac)_/.test(d.o.name)) ? null : etekKur(govde); // kumaşı olan modelde zincir gerekmez
   }
-  const D = (govde.yayTablosu ??= tabloKur(govde));
+  const D = (govde.yayTablosu ??= tabloKur(govde, govde.etek));
   if (!D) return { topla() {}, kos: () => ({ kemik: [], don: new Float64Array(0), ayrilik: [] }) };
   const cekirdek = cekirdekKur(D, engel),
     G = [],
-    tarak = TARA[govde.model] ? Float64Array.from(D.kemik, b => (TARA[govde.model].test(b.name) ? 1 : 0)) : null,
+    taranan = govde.ayar?.tara ? new RegExp(govde.ayar.tara, 'i') : null,
+    tarak = taranan ? Float64Array.from(D.kemik, b => (taranan.test(b.name) ? 1 : 0)) : null,
     arka = [];
   function dinlen(c, o, durt) {
     c.basla(G[0]);
@@ -49,6 +52,7 @@ export function fizikKur(govde, { yay = null, engel = [] } = {}) {
     cekirdek,
     govdeler: G,
     topla() {
+      govde.etek?.sur();
       const a = new Float64Array(D.govde.length * 7);
       D.govde.forEach((i, k) => {
         const o = D.dugum[i];

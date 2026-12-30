@@ -73,6 +73,9 @@ En çok zaman burada kaybedilir.
 | oda parçaları, malzemeler | `ortak/oda/atolye.js` başı |
 | eldeki eşya | `ortak/esya.js` başı |
 | ekrandaki yazılar | `4-cizim/yazi.js` başı |
+| çizim stili (`gorunum: 'cizim'`) ve parçaları | `4-cizim/gorunum.js`; karakterin boyalı kumaşları `models/<AD>.json` "boyali" (`4-cizim/malzeme_tablo.js` başı) |
+| pencereli, tozlu, güneşli oda | `filmler/tarifler/pencere.js`: filmine `sahne.js` adıyla kopyala |
+| izleyici yorumu kartı | `4-cizim/kart.js` başı |
 | ses alanları | `5-ses/SES.md` |
 | motorun düzeni | `KAYIT.md` |
 

@@ -8,9 +8,12 @@
 //   bant     [geçiş yarı genişliği, geçişin yeri, ikinci basamağın uzaklığı, gölge haritasının payı]
 //   golgeBandi [güç, yumuşaklık]      parlama [keskin, yumuşak]      hav  sıyıran açıda kumaş parlaklığı
 //   kaba / vernik  pürüz ve koyu yerde vernik (koyu yer: albedosu maske aralığının altında kalan)      yansima  stüdyo ışıklarının yansıması      puruz [güç, sıklık]  ince deri dokusu
+//   serit    kol, bacak gibi uzun silindirde parlamanın payı (0: o düzeltme bu malzemede kapalı)
+//   notr     1: çizim stilinde gölgesi nötr kalan beyaz parça (logo, toka); yazılmazsa kumaşın sıcak gölgesi
 //   duz      sert parçanın yüzey yumuşatması (0-1)      pah  yuvarlatılmış kenarın parlaması      cam  vizör camı
 //   normal   modelin normal haritası kullanılsın mı     normalGuc  gücü      sacGucu  saç parlamasının gücü      beyaz  açık kumaşın kısılması (beyaz gömlek patlamasın)      uc [a, b]  göz farının ucu sönsün
 //   aydinlik  albedonun en parlak değeri (saç)     tavan  [renk, alt, üst]: yün gibi parlamaması gereken kumaşta en parlak değer     ortu  saydam malzemenin örtme payı      yas  gözün ıslaklığı
+//   boya     { doku, karo, egim, izdusum, metal, puruz: [çarpan, ek], isilti, firca }: gorunum 'boya' açıkken (doku/kumas_<doku>.png eğim ve yükseklik, doku/pbr_<doku>.png pürüz, oyuk, renk oynaması)
 //   dokuma   { doku, karo, puruz, oyuk, izdusum }: kumaşın dokuma dokusu (doku/kumas_<ad>.png); karo: bir karonun kumaştaki boyu (m); izdusum: uv'si dokuya uymayan parçada true
 const V = (...parca) => Object.assign({}, ...parca);
 
@@ -121,6 +124,7 @@ export const SINIFLAR = [
 ];
 const VARSAYILAN = {
   isik: 1,
+  dis: true, // dış çizgi; yüzeyi ters örülmüş ince parçada kapatılır, yoksa çizgi parçayı örter
   dolgu: 0,
   allik: 0,
   sacRengi: 0,
@@ -146,11 +150,14 @@ const VARSAYILAN = {
   ortu: 1,
   yas: 0,
   sacGucu: 1,
+  serit: 1,
   normal: true,
   normalGuc: 1,
   dokuma: null,
+  boya: null,
   beyaz: null,
   uc: null,
+  notr: 0,
 };
 const ALANLAR = new Set([...Object.keys(VARSAYILAN), 'tur', 'renk', 'renkCarpani', 'keskin']),
   TEMEL = { yuz: YUZ, ten: TEN, sac: SAC, kumas: KUMAS, sert: SERT, metal: METAL, goz: GOZ, isik: { tur: 'isik' }, pbr: { tur: 'pbr' } };
@@ -176,6 +183,8 @@ export function malzemeSayilari(model, ad, ek = [], gorunum = {}, mt = null, ren
     if (Math.min(...g) < 0.98) m.golgeTonu = m.golgeTonu.map((v, i) => (v + g[i]) / 2);
   }
   if (!gorunum.kumas) m.dokuma = null;
+  if (!gorunum.boya) m.boya = null;
+  if (m.boya) m.dokuma = { doku: m.boya.doku, karo: m.boya.karo, puruz: m.boya.egim, oyuk: 0, izdusum: !!m.boya.izdusum };
   if (m.keskin !== undefined) m.parlama = [m.keskin, m.parlama[1]];
   for (const k of Object.keys(m))
     if (!ALANLAR.has(k)) throw new Error(`tanınmayan malzeme alanı: ${model} / ${temiz} / ${k}   (bilinenler: ${[...ALANLAR].join(', ')})`);

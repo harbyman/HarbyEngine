@@ -11,6 +11,8 @@ import { oynatici, HAREKET, ON_OYUN, HZ } from './oynat.mjs';
 import { KayitYazici } from './kayit.mjs';
 import { yuzAni, kirpma } from './cekirdek/yuz.js';
 import { fizikKur } from '../2-fizik/fizik.mjs';
+import { kumasKur } from '../2-fizik/kumas.mjs';
+import { pacaKur } from '../2-fizik/paca.mjs';
 
 const BURASI = path.dirname(fileURLToPath(import.meta.url)),
   SABIT = 1e-12,
@@ -112,6 +114,7 @@ export async function planOyna(FILM, p, { OYUN, govde, ozet, kayit }) {
   for (const [kim, o] of Object.entries(O.oyuncu)) {
     const g = govde[kim],
       f = fizikKur(g, { yay: OYUN.OYUNCU[kim].yay, engel: O.engel || [] }),
+      kumas = kumasKur(g, { engel: O.engel || [] }) ?? pacaKur(g, { engel: O.engel || [] }), // kumaş ağı olmayan modelde null
       nd = g.dugumler.length,
       q = new Float64Array(adim * nd * 4),
       y = new Float64Array(adim * nd * 3),
@@ -124,6 +127,7 @@ export async function planOyna(FILM, p, { OYUN, govde, ozet, kayit }) {
       const t = an(k);
       g.poz(o.poz(t));
       f.topla();
+      kumas?.topla();
       if (k < 0) continue;
       const yz = o.yuz ? o.yuz(t) : S ? yuzAni(S, t) : {};
       yuz.push(
@@ -156,6 +160,19 @@ export async function planOyna(FILM, p, { OYUN, govde, ozet, kayit }) {
       R.kemik.forEach((b, j) => {
         const i = sira.get(b);
         for (let k = 0; k < adim; k++) for (let r = 0; r < 4; r++) q[(k * nd + i) * 4 + r] = R.don[((k + once) * nk + j) * 4 + r];
+      });
+    }
+    if (kumas) {
+      const { dugum, adim: X } = kumas.kos({ ruzgar: i => (O.ruzgar ? O.ruzgar(an(i - once), kim).map(x => x * 0.35) : [0, 0, 0]) }),
+        sira = new Map(g.dugumler.map((d, i) => [d.o, i])),
+        nk = dugum.length;
+      dugum.forEach((o, j) => {
+        const i = sira.get(o);
+        for (let k = 0; k < adim; k++) {
+          const z = ((k + once) * nk + j) * 7;
+          for (let r = 0; r < 3; r++) y[(k * nd + i) * 3 + r] = X[z + r];
+          for (let r = 0; r < 4; r++) q[(k * nd + i) * 4 + r] = X[z + 3 + r];
+        }
       });
     }
     const kararsiz = R.ayrilik
@@ -196,6 +213,7 @@ export async function planOyna(FILM, p, { OYUN, govde, ozet, kayit }) {
       model: g.model,
       beden: g.kim,
       ...(g.ayar.malzeme && { malzeme: g.ayar.malzeme }),
+      ...(g.ayar.boyali && { boyali: g.ayar.boyali }),
       yer: { ofset: K.ekle(4, k => yer[k]) },
       don: { ofset: K.ekle(don.length * 4, al(q, don, 4)), dugum: don.map(ad) },
       konum: { ofset: K.ekle(konum.length * 3, al(y, konum, 3)), dugum: konum.map(ad) },

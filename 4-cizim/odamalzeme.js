@@ -6,8 +6,17 @@ const bagli = new WeakSet(),
 const KARARTMA = /* glsl */ `#include <aomap_fragment>
   { float k = mix( 1.0, texture2D( uAoTex, ( gl_FragCoord.xy - uAoVp.xy ) / uAoVp.zw ).r, uAoK ); reflectedLight.indirectDiffuse *= k; reflectedLight.indirectSpecular *= k; reflectedLight.directDiffuse *= mix( 1.0, k, 0.7 ); reflectedLight.directSpecular *= mix( 1.0, k, 0.5 ); }`;
 
+// malzeme.userData.net = true: yağlı boya o yüzeye değmez (okunacak tabela, elde oynayan eşya)
 // ao: { uAoTex, uAoVp, uAoK } ya da yok (oyuncunun üstündeki pbr parça);  faz, suz: gölge süzgecinin paylaşılan değerleri
-export function odaMalzemesi(m, { ao = null, faz, suz }) {
+export function odaMalzemesi(m, { ao = null, faz, suz, yagli = false }) {
+  if (yagli && m.isMeshBasicMaterial && !m.transparent && !m.userData.net && !bagli.has(m)) {
+    // yağlı boya maskesi (yagli.js): oda 0, oyuncu 1
+    bagli.add(m);
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = 0.0;');
+    };
+    m.needsUpdate = true;
+  }
   if (bagli.has(m) || m.isMeshBasicMaterial || (m.isShaderMaterial && !m.lights)) return m;
   bagli.add(m);
   const once = m.onBeforeCompile,
@@ -27,11 +36,12 @@ export function odaMalzemesi(m, { ao = null, faz, suz }) {
       ekle('uAoK', 'float', ao.uAoK);
       f = f.replace('#include <aomap_fragment>', KARARTMA);
     }
+    if (yagli && !m.transparent && !m.userData.net) f = f.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a = 0.0;');
     ekle('uFaz', 'vec2', faz);
     ekle('uSuz', 'vec4', suz);
     sh.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => anahtar() + (karart ? '|karartmali' : '|suzgec');
+  m.customProgramCacheKey = () => anahtar() + (karart ? '|karartmali' : '|suzgec') + (yagli && !m.userData.net ? '|yagli' : '');
   m.needsUpdate = true;
   return m;
 }

@@ -12,12 +12,15 @@ import { surmeKur } from './surme.js';
 import { yansimaKur } from './yansima.js';
 import { odaMalzemesi } from './odamalzeme.js';
 import { camKopyaKur } from './camkopya.js';
+import { havaKur } from './hava.js';
+import { duzAnahtar, kafaKur } from './duzkafa.js';
+import { yagliKur } from './yagli.js';
 import { KENAR, TAM, SEYREK } from './ayar.js';
 
 // gorunum: açık görünüş düzeltmeleri (gorunum.js)
 export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {} }) {
   const G = gorunus,
-    S = studyoKur({ en, boy }),
+    S = studyoKur({ en, boy, gorunum }),
     ekran = new TamEkran(renderer),
     golgeler = new Golgeler({ renderer, isik: S.ana, isikU: S.U, ...G.golge, yapisik: gorunum.golge }),
     K = karartmaKur({ ekran, en, boy, golgeler, faz: S.U.uFaz.value, suz: S.U.uSuz.value, ...G.karartma });
@@ -41,6 +44,9 @@ export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {
   kamera.matrixAutoUpdate = false;
   S.U.uAoD.value = K.doku;
   S.U.uAoK.value = G.karartma.oyuncu;
+  const hava = G.hava ? havaKur({ ekran, en, boy, derinlik: K.derinlik, U: S.U, golge: S.ana.shadow, ayar: G.hava }) : null;
+  if (hava?.toz) dunya.add(hava.toz);
+  const yagli = gorunum.yagli ? yagliKur({ ekran, en, boy, kaynak: ana.texture, ayar: G.yagli }) : null;
   // odanın malzemeleri aynı karartma dokusunu bu değerlerden okur
   const ao = {
     uAoTex: { value: K.doku },
@@ -117,10 +123,11 @@ export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {
       film = f;
       oyuncular = o;
       dunya.add(film.grup);
+      dunya.fog = film.sis || null; // THREE.Fog: açık havada uzak yumuşar; oyuncuya değmez
       if (film.cam) dunya.add(film.cam.grup);
       for (const g of [film.grup, film.cam?.grup])
         g?.traverse(x => {
-          for (const m of [].concat(x.material || [])) odaMalzemesi(m, { ao, faz: ao.uFaz, suz: ao.uSuz });
+          for (const m of [].concat(x.material || [])) odaMalzemesi(m, { ao, faz: ao.uFaz, suz: ao.uSuz, yagli: gorunum.yagli });
         });
       film.grup.updateMatrixWorld(true);
       film.grup.traverse(x => {
@@ -150,6 +157,7 @@ export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {
     },
     planAc(p) {
       golgeler.yerlestir(new THREE.Vector3(...p.yon), p.golge);
+      S.U.uTenA.value.set(0.5 / p.golge.r, 1 / 12);
     },
     // N örnekli karenin i. örneği: süzgeçler seyrek, deseni her örnekte döner
     faz(i, N) {
@@ -160,6 +168,7 @@ export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {
     // kurulan an, sıradaki örneğin "önceki"si olur
     sakla() {
       film.grup.updateMatrixWorld();
+      kafaKur(oyuncular, kamera, gorunum, film.elde);
       golgeler.sakla(simdi);
       for (const a of Object.values(oyuncular)) a.isk.sakla();
     },
@@ -169,12 +178,17 @@ export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {
       if (I.golgeMerkez) golgeler.izle(I.golgeMerkez);
       film.grup.updateMatrixWorld();
       S.kur(I, kamera, oyuncular);
+      kafaKur(oyuncular, kamera, gorunum, film.elde);
+      const havali = hava?.kur(I);
       leke.kur();
       on.esle();
       sirala();
       bolum('derinlik', () => K.derinlikCiz(kamera, oran > 0));
       bolum('köşe karartması', () => K.ciz(kamera));
+      const duz = duzAnahtar.clone();
+      duzAnahtar.set(0, 0, 0, 0);
       bolum('ana gölge', () => golgeler.ana());
+      duzAnahtar.copy(duz);
       if (film.lamba) bolum('lamba gölgesi', () => golgeler.lamba(film.lamba));
       if (film.once) bolum('film: önce', () => film.once({ renderer, kamera, gor: (k2, nereye, s) => gor(I, k2, nereye, s) }));
       bolum('ana çizim', () => {
@@ -192,6 +206,8 @@ export function cizimKur({ renderer, en, boy, gorunus, kameraAralik, gorunum = {
           renderer.render(dunya, kamera);
           kamera.layers.set(0);
         });
+      if (yagli) bolum('yağlı boya', () => yagli.ciz(ana));
+      if (havali) bolum('hava', () => hava.ciz(kamera, ana));
       bolum('ışıltı', () => son.isilti());
       if (netlik && net) bolum('netlik', () => netlik.ciz({ kamera, net, seyrek: pay < 1 ? Math.max(0.3, pay * 1.5) : 1 }));
       bolum('son', () =>

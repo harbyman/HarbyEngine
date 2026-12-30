@@ -1,12 +1,14 @@
 // cogalt.js: aynı oyuncu, çok yerde.
-//   sahne.js:   oyuncular: { kopya: { cogalt: { yerler: [[x, y, z, don, basamak], ...], seyrek: [0, 0.006, 0.012], golge: false } } }
+//   sahne.js:   oyuncular: { kopya: { cogalt: { yerler: [[x, y, z, don, basamak, olcek], ...], seyrek: [0, 0.006, 0.012], golge: false } } }
 //     yerler    kopyanın dünyadaki yeri ve yönü.  Oyuncu oyun.js'te başlangıç noktasında (0, 0, 0, yön 0) oynar; buradaki yer ona eklenir.  Asıl oyuncu ayrıca çizilmez
+//     olcek     kopyanın boyu, aslının kaç katı (yazılmazsa 1): boy boy kopyalar.  Ayağının bastığı yer değişmez
 //     seyrek    basamakların ızgarası (m).  0: tam ağ; öbürlerinde o ızgarada birleşen köşeler tek köşe olur: uzaktaki kopya için.  400'den az üçgenli parçaya (göz, kaş) dokunulmaz
 //     golge     false: ana ışığın gölgesine girmez (kendi ışığı olan kapalı bir yerdeyse)
 //     poz       her kopya kendi anını oynar: { kayit: '/motor/filmler/<film>/kayit/<plan>', an: (k, { ad, t, ft, K }) => o kaydın saniyesi ya da null (o kopya yok) }  (K: planın kaydı; K.deger('ad') okunur)
 //               Kayıt, tek oyuncunun uzun bir oyunudur (kalabalığın perdesi: ayrı küçük bir film, yalnız hesaplanır).  Yüzün biçimleri (göz kırpma, ağız) hâlâ ortak
 //   Denetim ve hareket bulanıklığı aslını ölçer: kameraya en yakın kopyanın yanında oynaması gerekmez ama hareketi onunkidir.
 import * as THREE from 'three';
+import { ETEK } from './etek.js';
 
 // Kopyanın kemikleri dokunun neresinde başlıyor: yer matrisinin boş duran köşesinde (0. sütun, 3. sıra) yazar; poz yoksa 0.  Bu yüzden çarpımın yalnız xyz'si alınır
 export const DERI =
@@ -20,10 +22,12 @@ export const DERI =
     const y = c.replace('int j = int( i ) * 4;', 'int j = ( int( i ) + POZ ) * 4;');
     if (y === c) throw new Error("three'nin deri kodu değişmiş; cogalt.js yamasının yeri yok");
     return y;
-  })(THREE.ShaderChunk.skinning_pars_vertex);
+  })(THREE.ShaderChunk.skinning_pars_vertex) +
+  ETEK;
 export const YOK = -1000; // görünmeyen kopya yerin bu kadar altında durur
 
-export const yerMatrisi = ([x, y, z, don = 0]) => new THREE.Matrix4().makeRotationY(don).setPosition(x, y, z);
+export const yerMatrisi = ([x, y, z, don = 0, , olcek = 1]) =>
+  new THREE.Matrix4().makeRotationY(don).scale(new THREE.Vector3(olcek, olcek, olcek)).setPosition(x, y, z);
 export function yerler(L) {
   const a = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 16), 16);
   L.forEach((y, i) => yerMatrisi(y).toArray(a.array, i * 16));

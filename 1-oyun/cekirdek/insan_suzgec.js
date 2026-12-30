@@ -188,7 +188,8 @@ function harita(who) {
           or.push([0, 1, 2].map(i => m.ax[i] * s * m.L + (m.e1[i] * c + m.e2[i] * d) * r).concat(s));
         }
       }
-    O[n] = { ...m, R, en2: en * en, or, ek, ry: Math.hypot((m.L * (m.s1 - m.s0)) / 2, en) };
+    const enk = Float64Array.from({ length: NS }, (_, i) => Math.max(...R.subarray(i * NA, (i + 1) * NA))); // dilim dilim en geniş yarıçap: dışında kalan noktanın açısı hiç hesaplanmaz
+    O[n] = { ...m, R, enk, en2: en * en, or, ek, ry: Math.hypot((m.L * (m.s1 - m.s0)) / 2, en) };
   }
   return (HAZ[who] = O);
 }
@@ -547,14 +548,64 @@ export function suzgec({ poz, sk, who, t0, t1, fps = 30, sabit = null, temas = n
     return { E, W, U, F, G: qm(F, hq), hq, d1, d, m, err, kc };
   }
   // ---- bedel
-  const cc = (C, P, R9, liste, bas) => {
-    let e = -1;
-    for (const o of liste) {
-      if (o[3] < bas) continue;
-      const x = P[0] + R9[0] * o[0] + R9[1] * o[1] + R9[2] * o[2],
-        y = P[1] + R9[3] * o[0] + R9[4] * o[1] + R9[5] * o[2],
-        z = P[2] + R9[6] * o[0] + R9[7] * o[1] + R9[8] * o[2],
-        d = derin(C, x, y, z);
+  // esik (cm): bundan sığ girme bedele girmez, öyle noktanın yarıçapı okunmaz.  Noktalar iki kez değil, birleşik dönüşümle bir kez taşınır
+  const cc = (C, P, R9, liste, bas, esik) => {
+    const m = C.m,
+      B = C.B,
+      m0 = m[0],
+      m1 = m[1],
+      m2 = m[2],
+      px = P[0] - C.p[0],
+      py = P[1] - C.p[1],
+      pz = P[2] - C.p[2],
+      t0 = m0 * px + m1 * py + m2 * pz,
+      a0 = m0 * R9[0] + m1 * R9[3] + m2 * R9[6],
+      a1 = m0 * R9[1] + m1 * R9[4] + m2 * R9[7],
+      a2 = m0 * R9[2] + m1 * R9[5] + m2 * R9[8],
+      s0 = B.s0,
+      s1 = B.s1,
+      pay = Math.max(0, esik) / 100 - 1e-9,
+      kat = NS / (s1 - s0),
+      enk = B.enk,
+      L = liste.duz ?? (liste.duz = Float64Array.from(liste.flat())),
+      n = L.length;
+    let e = -1,
+      hazir = false,
+      t1 = 0,
+      b0 = 0,
+      b1 = 0,
+      b2 = 0,
+      t2 = 0,
+      c0 = 0,
+      c1 = 0,
+      c2 = 0;
+    for (let i = 0; i < n; i += 4) {
+      if (L[i + 3] < bas) continue;
+      const x = L[i],
+        y = L[i + 1],
+        z = L[i + 2],
+        s = t0 + a0 * x + a1 * y + a2 * z;
+      if (s < s0 || s > s1) continue;
+      if (!hazir) {
+        hazir = true;
+        t1 = m[3] * px + m[4] * py + m[5] * pz;
+        b0 = m[3] * R9[0] + m[4] * R9[3] + m[5] * R9[6];
+        b1 = m[3] * R9[1] + m[4] * R9[4] + m[5] * R9[7];
+        b2 = m[3] * R9[2] + m[4] * R9[5] + m[5] * R9[8];
+        t2 = m[6] * px + m[7] * py + m[8] * pz;
+        c0 = m[6] * R9[0] + m[7] * R9[3] + m[8] * R9[6];
+        c1 = m[6] * R9[1] + m[7] * R9[4] + m[8] * R9[7];
+        c2 = m[6] * R9[2] + m[7] * R9[5] + m[8] * R9[8];
+      }
+      const u = t1 + b0 * x + b1 * y + b2 * z,
+        v = t2 + c0 * x + c1 * y + c2 * z,
+        r = u * u + v * v;
+      if (r > B.en2) continue;
+      const q = kis((s - s0) * kat - 0.5, 0, NS - 1),
+        j = Math.min(NS - 2, Math.floor(q)),
+        dar = Math.max(enk[j], enk[j + 1]) - pay;
+      if (dar <= 0 || r > dar * dar) continue;
+      const d = oku(B, B.R, s, Math.atan2(v, u)) - Math.sqrt(r);
       if (d > e) e = d;
     }
     return e;
@@ -584,7 +635,7 @@ export function suzgec({ poz, sk, who, t0, t1, fps = 30, sabit = null, temas = n
         if (Math.hypot(dx[0] - C.o[0], dx[1] - C.o[1], dx[2] - C.o[2]) > C.B.ry + 0.055) continue;
         const bn = C.n,
           pay = kol ? A.payKol[n][ad] : A.pay[n][bn],
-          e = cc(C, p, R9, B.or, i === 0 && bn === 'neck' ? 0.3 : A.bas[n]) * 100,
+          e = cc(C, p, R9, B.or, i === 0 && bn === 'neck' ? 0.3 : A.bas[n], pay) * 100,
           x = e - pay;
         if (x > 0) {
           b += A.bGir * x + A.bGir2 * x * x + A.bSert * 4 * Math.max(0, x - 2);

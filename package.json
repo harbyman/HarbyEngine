@@ -1,6 +1,6 @@
 {
   "name": "harbyengine",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Kodla film: VRM karakterlerle hareket, ışık ve sesi baştan sona Node'dan çıkaran render motoru",
   "private": true,
   "type": "module",

@@ -6,7 +6,11 @@
 //       "taban": 0.012,                                     ayakkabı tabanının kalınlığı (m); yazılmazsa ölçülür
 //       "beden": { "upperArm": 0.05 },                      ölçülen bir yarıçapı ezer (m); alanlar aşağıda, bedenOlc'ta
 //       "malzeme": [["Kemer", { "tur": "metal" }]],         malzeme adına göre dokunuş (alanlar: 4-cizim/malzeme_tablo.js)
-//       "yay": [["Skirt", { "stiffness": 4, "dragForce": 0.6 }]] }      eklem adına göre saç ve etek yayı
+//       "yay": [["Skirt", { "stiffness": 4, "dragForce": 0.6 }]],      eklem adına göre saç ve etek yayı
+//       "boyali": [["Kemer", { "boya": { ... } }]],         yalnız boyalı görünüşte (gorunum 'cizim') eklenen dokunuşlar, biçimi malzeme ile aynı
+//       "etek": false,                                      eteğin bacakla kalkması kapanır (2-fizik/etek.mjs)
+//       "tara": "hair|tail",                                plan başlarken arkaya taranacak saç eklemleri (yüzün önünde kalan uzun saç)
+//       "paca": { ... } }                                   geniş paçanın kumaş ağı (2-fizik/paca.mjs'in başı); modeli diken betik yazar
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -43,7 +47,7 @@ const HARITALI = [
     'rightLowerArm',
     'rightHand',
   ],
-  AYAR = new Set(['topuk', 'taban', 'beden', 'malzeme', 'yay']);
+  AYAR = new Set(['topuk', 'taban', 'beden', 'malzeme', 'boyali', 'yay', 'tara', 'etek', 'paca']);
 const ortanca = (L, u = 0.5) => {
     const s = L.filter(Number.isFinite).sort((a, b) => a - b);
     return s.length ? s[Math.min(s.length - 1, Math.floor(s.length * u))] : NaN;
@@ -290,12 +294,16 @@ export function ayarOku(dosya) {
     throw new Error(`${y} okunamadı: ${e.message}`);
   }
   for (const k of Object.keys(A)) if (!AYAR.has(k)) throw new Error(`${y}: bilinmeyen alan '${k}' (${[...AYAR].join(', ')})`);
-  for (const k of ['malzeme', 'yay'])
+  for (const k of ['malzeme', 'boyali', 'yay'])
     for (const x of A[k] ?? []) {
       if (!Array.isArray(x) || typeof x[0] !== 'string' || typeof x[1] !== 'object')
         throw new Error(`${y}: ${k} satırı ["ad deseni", { ... }] olmalı`);
       new RegExp(x[0]);
     }
+  if (A.tara !== undefined) {
+    if (typeof A.tara !== 'string' || !A.tara) throw new Error(`${y}: tara bir ad deseni olmalı ("hair|tail")`);
+    new RegExp(A.tara);
+  }
   return A;
 }
 

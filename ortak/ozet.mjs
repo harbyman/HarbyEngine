@@ -643,14 +643,14 @@ export async function yaziOzetleri({ filmDir, FILM }) {
     /* tarayıcıya özel dosya */
   }
   if (Y && !Y.ciz) obekler = (await import('../4-cizim/yazi.js')).obekle(Y.satirlar, Y);
-  const { satirlar, ust, ...ayar } = Y ?? {};
+  const { satirlar, ust, kart, ...ayar } = Y ?? {};
   const butun = 'y:' + sha1(filmModulDosyalari(filmDir, [FILM.yazi]).map(icerikOzeti).join());
   return Object.fromEntries(
     FILM.planlar.map(p => {
       const gorunen = x => x.t1 > p.t0 && x.t0 < p.t0 + p.sure;
       if (!obekler) return [p.ad, butun];
       const ustler = Array.isArray(ust) ? ust.filter(gorunen) : (ust ?? null);
-      return [p.ad, 'y:' + sha1(JSON.stringify([ayar, ustler, obekler.filter(gorunen).map(o => [o.kim, o.t0, o.t1, o.surer, o.kelime])]))];
+      return [p.ad, 'y:' + sha1(JSON.stringify([ayar, ustler, ...(kart ? [kart.flatMap((k, i) => (gorunen(k) ? kart.slice(i - (k.yigin || 0), i + 1) : []))] : []), obekler.filter(gorunen).map(o => [o.kim, o.t0, o.t1, o.surer, o.kelime])]))];
     }),
   );
 }

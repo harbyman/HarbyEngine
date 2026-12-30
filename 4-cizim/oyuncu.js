@@ -6,9 +6,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Iskelet } from './iskelet.js';
 import { malzemeKur } from './malzeme.js';
+import { kafasi } from './duzkafa.js';
 import { derinlikMalzemesi, bosluk } from './golge.js';
 import { yansimaDegerleri } from './yansima.js';
 import { yumusat, uzunluk, uvMetre } from './yuzey.js';
+import { etekPayi } from './etek.js';
 import { yuzAdlari } from '../1-oyun/cekirdek/yuz_adi.js';
 import { basamaklar, seyrelt, cok, yerMatrisi, YOK } from './cogalt.js';
 
@@ -76,6 +78,10 @@ function birlestir(L, hedef = null) {
       yaz(K.skinWeight, bas, A.skinWeight, 4);
     }
   }
+  for (const { p, bas, say } of blok) {
+    const w = p.kemik === null ? etekPayi(p.o, p.o.material.name || '') : null;
+    if (w) (K.etek ??= new Float32Array(n * 2)).set(w.subarray(0, say * 2), bas * 2);
+  }
   for (const p of L) {
     if (p.M.koseRengi) yaz(K.renk, p.blok.bas, p.geo.attributes.color, 3);
     const x = p.geo.index,
@@ -88,7 +94,7 @@ function birlestir(L, hedef = null) {
     }
   }
   const G = new THREE.BufferGeometry();
-  for (const k in K) G.setAttribute(k, new THREE.BufferAttribute(K[k], { uv: 2, skinIndex: 4, skinWeight: 4 }[k] || 3));
+  for (const k in K) G.setAttribute(k, new THREE.BufferAttribute(K[k], { uv: 2, etek: 2, skinIndex: 4, skinWeight: 4 }[k] || 3));
   const U = aralik.filter((_, i) => L[i].M.uzun);
   if (U.length)
     G.setAttribute('uzun', new THREE.BufferAttribute(uzunluk(K.position, K.normal, I, U, L.find(p => p.M.uzun).M.uzun), 1, true));
@@ -265,7 +271,7 @@ export async function oyuncuKur({
         son.g.count += ar[1];
         return;
       }
-      const mat = derinlikMalzemesi(p.M.kesim || p.M.tul ? p.M.harita : null, p.M.kesim || (p.M.tul ? 0.15 : 0), p.taraf);
+      const mat = derinlikMalzemesi(p.M.kesim || p.M.tul ? p.M.harita : null, p.M.kesim || (p.M.tul ? 0.15 : 0), p.taraf, null, kafasi(oyuncu));
       son = { t: derinTur(p), g: ekle(ar, mat, 'derinlik') };
       derinlikler.push([p, mat]);
     });

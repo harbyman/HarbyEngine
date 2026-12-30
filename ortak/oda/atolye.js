@@ -90,6 +90,9 @@ export const SETU = {
   uMoonD: { value: new THREE.Vector3(-0.35, 0.55, 0.76).normalize() },
   uMoonW: { value: new THREE.Vector4(-1.1, 0.6, 0.7, 2.6) },
   uMoonZ: { value: 3.6 },
+  uBoyaK: { value: 0 }, // 0-1: odanın ışığı fırça basamağıyla iner
+  uAsin: { value: 0 }, // 0-1: aşınmış köşe, kir, toz, parmak izi
+  uIz: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, -99, 0, 0)) }, // bardak izleri: x, y, z, yarıçap
 };
 export function setLight(i, o) {
   // o: { pos (floor-local), col, i, range, seg?, dir?, cos? [outer, inner] }
@@ -100,6 +103,31 @@ export function setLight(i, o) {
   else SETU.uSD.value[i].set(0, -1, 0, -2);
   SETU.uSR.value[i].set(o.range, o.cos ? o.cos[1] : 0);
 }
+const ASIN_DECL = `
+varying vec3 vKyer; varying vec3 vKyari; uniform float uAsin, uBoyaK; uniform vec4 uIz[ 4 ];
+float dz3( vec3 p ) { p = fract( p * 0.3183099 + vec3( 0.71, 0.113, 0.419 ) ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float gr3( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( dz3( i ), dz3( i + vec3( 1, 0, 0 ) ), f.x ), mix( dz3( i + vec3( 0, 1, 0 ) ), dz3( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( dz3( i + vec3( 0, 0, 1 ) ), dz3( i + vec3( 1, 0, 1 ) ), f.x ), mix( dz3( i + vec3( 0, 1, 1 ) ), dz3( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }
+`;
+// Yaşanmışlık.  Kutunun köşesine uzaklık bx'in yazdığı yerden okunur: köşe açılır, duvar dibi ve girinti kirlenir, yukarı bakan yüz toz tutar, cilada parmak izi kalır.
+const ASIN_BODY = `
+if ( uAsin > 0.0 ) { vec3 p = vSW + 7.0; float g1 = gr3( p * 3.7 ), g2 = gr3( p * 17.0 ), g3 = gr3( p * 71.0 ), ince = 1.0 - smoothstep( 0.002, 0.012, length( fwidth( vSW ) ) );
+  float ken = 1.0; if ( vKyari.x > 0.0 ) { vec3 d = max( vKyari - abs( vKyer ), 0.0 ); float mn = min( d.x, min( d.y, d.z ) ), mx = max( d.x, max( d.y, d.z ) ); ken = d.x + d.y + d.z - mn - mx; }
+  float ac = ( 1.0 - smoothstep( 0.001, 0.003 + 0.020 * g1 * g2, ken ) ) * smoothstep( 0.30, 0.55, g2 * 0.55 + g3 * 0.45 ) * uAsin;
+  float ust = smoothstep( 0.75, 0.97, normalize( ( vec4( normalize( vNormal ), 0.0 ) * viewMatrix ).xyz ).y ), bosluk = 1.0 - texture2D( uAoTex, ( gl_FragCoord.xy - uAoVp.xy ) / uAoVp.zw ).r;
+  float sizi = smoothstep( 0.52, 0.80, gr3( vec3( p.x * 15.0, p.y * 0.9, p.z * 15.0 ) ) ) * ( 1.0 - ust ) * step( ken, 2.0 ) * smoothstep( 0.5, 0.65, g1 );
+  float kir = clamp( smoothstep( 0.50, 0.82, g1 * 0.65 + g2 * 0.35 ) * 0.55 + ( 1.0 - smoothstep( 0.02, 0.42 + 0.3 * g1, vSW.y ) ) * ( 1.0 - ust ) * 0.65 + bosluk * 0.5 + sizi * 0.35, 0.0, 1.0 ) * uAsin * ( 1.0 - metalnessFactor0 * 0.5 );
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.60, 0.51, 0.43 ), kir * 0.75 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.7 + vec3( 0.075, 0.062, 0.045 ), ac * 0.8 );
+  float tz = ust * ( 0.35 + 0.65 * smoothstep( 0.35, 0.75, g1 * 0.5 + g3 * 0.5 ) ) * step( 0.2, vSW.y ) * uAsin; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.40, 0.34, 0.27 ), tz * 0.20 );
+  float iz = 0.0; for ( int i = 0; i < 4; i ++ ) { if ( uIz[ i ].w <= 0.0 || abs( vSW.y - uIz[ i ].y ) > 0.012 ) continue; vec2 e = vSW.xz - uIz[ i ].xz; float r = length( e ) - uIz[ i ].w; iz = max( iz, ( 1.0 - smoothstep( 0.0012, 0.0045, abs( r ) ) ) * ( 0.35 + 0.65 * smoothstep( 0.3, 0.6, gr3( vec3( e * 34.0, float( i ) ) ) ) ) + ( 1.0 - smoothstep( -0.004, 0.0, r ) ) * 0.14 ); }
+  diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.36, 0.27, 0.20 ), iz * uAsin ); asinPuruz = ( ( g1 - 0.5 ) * 0.30 + ( g2 - 0.5 ) * 0.22 * ince + ac * 0.15 + tz * 0.25 + kir * 0.12 - iz * 0.15 ) * uAsin; }
+`;
+// Boyalı oda: ışığın parlaklığı logaritmada basamağa iner, basamağın kenarı fırça lekesiyle kırılır; koyuda renk doyar.
+const BOYA_BODY = `
+if ( uBoyaK > 0.0 ) { vec3 al2 = max( diffuseColor.rgb, vec3( 0.02 ) ); float ll = max( dot( outgoingLight / al2, vec3( 0.3, 0.5, 0.2 ) ), 1e-3 ); vec3 q = vSW + 3.0;
+  float f1 = gr3( q * vec3( 9.0, 26.0, 9.0 ) ), f2 = gr3( q * 5.0 + 9.0 ), f3 = gr3( q * vec3( 40.0, 110.0, 40.0 ) ), z = log2( ll ) * 1.15 + ( f1 * 0.45 + f2 * 0.40 + f3 * 0.15 - 0.5 ) * 0.85, fz = fract( z ), bs = floor( z ) + smoothstep( 0.36, 0.64, fz );
+  float k = exp2( ( bs - 0.0 ) / 1.15 ) / ll; vec3 y = outgoingLight * k; float ly = dot( y, vec3( 0.3, 0.5, 0.2 ) ); y = max( mix( vec3( ly ), y, 1.0 + 0.22 * ( 1.0 - smoothstep( 0.05, 0.5, ll ) ) ), 0.0 ); y *= mix( vec3( 0.93, 0.96, 1.05 ), vec3( 1.07, 1.02, 0.94 ), f2 ); outgoingLight = mix( outgoingLight, y, uBoyaK ); }
+`;
 const PL_DECL = `
 varying vec3 vSW;
 uniform sampler2D uAoTex; uniform vec4 uAoVp; uniform float uAoK; uniform vec2 uFaz; uniform vec4 uSuz;      // uFaz, uSuz: gölge süzgecinin dönüşü ve örnek sayıları (golge.js yaması da bunları okur)
@@ -223,18 +251,22 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, AO, SETU, extra ? extra.uniforms : {});
       sh.vertexShader =
-        'varying vec3 vSW;\n' +
+        'varying vec3 vSW; attribute vec3 kyer, kyari; varying vec3 vKyer, vKyari;\n' +
         ((extra && extra.vDecl) || '') +
         sh.vertexShader.replace(
           '#include <project_vertex>',
-          ((extra && extra.vBody) || '') + '#include <project_vertex>\n vSW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
+          ((extra && extra.vBody) || '') + '#include <project_vertex>\n vKyer = kyer; vKyari = kyari; vSW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;',
         );
       sh.fragmentShader =
         PL_DECL +
+        ASIN_DECL +
         ((extra && extra.fDecl) || '') +
         sh.fragmentShader
+          .replace('#include <roughnessmap_fragment>', 'float asinPuruz = 0.0, metalnessFactor0 = metalness;' + ASIN_BODY + '#include <roughnessmap_fragment>\n roughnessFactor = clamp( roughnessFactor + asinPuruz, 0.04, 1.0 );')
           .replace('#include <lights_fragment_begin>', acik(ISIKLAR))
           .replace('#include <aomap_fragment>', '#include <aomap_fragment>' + acik(PL_BODY) + ((extra && extra.fBody) || ''))
+          .replace('#include <opaque_fragment>', BOYA_BODY + '#include <opaque_fragment>')
+          .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n if ( uBoyaK > 0.0 ) gl_FragColor.a = 0.0;')
           .replace(
             '#include <dithering_fragment>',
             '#include <dithering_fragment>\n if ( any( isnan( gl_FragColor.rgb ) ) || any( isinf( gl_FragColor.rgb ) ) ) gl_FragColor.rgb = vec3( 0.0 ); gl_FragColor.rgb = min( gl_FragColor.rgb, vec3( 40.0 ) );',
@@ -482,6 +514,15 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     return g;
   }
+  // kutunun kendi ölçüsü köşelere yazılır: aşınma köşeye uzaklığı buradan bilir
+  const koseYaz = (olcu, g) => {
+    const n = g.attributes.position.count,
+      Y = new Float32Array(n * 3);
+    for (let i = 0; i < n * 3; i++) Y[i] = olcu[i % 3] / 2;
+    g.setAttribute('kyer', new THREE.BufferAttribute(new Float32Array(g.attributes.position.array), 3));
+    g.setAttribute('kyari', new THREE.BufferAttribute(Y, 3));
+    return g;
+  };
   const put = (mesh, x, y, z, parent, cast = true, recv = true) => {
     mesh.position.set(x, y, z);
     mesh.castShadow = cast;
@@ -492,12 +533,12 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
   const bx = (w, h, d, mat, x, y, z, parent, cast = false, r = 0.006, seg = 1) =>
     put(
       new THREE.Mesh(
-        uvBox(
+        koseYaz([w, h, d], uvBox(
           r > 0 && Math.min(w, h, d) > 2.2 * r ? new RoundedBoxGeometry(w, h, d, seg, r) : new THREE.BoxGeometry(w, h, d),
           mat.userData.tile || 1,
           [w, h, d],
           mat.userData.rot || 0,
-        ),
+        )),
         mat,
       ),
       x,
@@ -586,6 +627,8 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
       const P = new Float32Array(nv * 3),
         Nn = new Float32Array(nv * 3),
         UV = new Float32Array(nv * 2),
+        KY = new Float32Array(nv * 3),
+        KR = new Float32Array(nv * 3),
         I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
       let a = 0,
         b = 0;
@@ -593,7 +636,9 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
         const g = o.geometry,
           p = g.attributes.position,
           n = g.attributes.normal,
-          u = g.attributes.uv;
+          u = g.attributes.uv,
+          ky = g.attributes.kyer,
+          kr = g.attributes.kyari;
         m4.multiplyMatrices(inv, o.matrixWorld);
         n3.getNormalMatrix(m4);
         const flip = m4.determinant() < 0,
@@ -607,6 +652,11 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
           Nn[a * 3] = v.x;
           Nn[a * 3 + 1] = v.y;
           Nn[a * 3 + 2] = v.z;
+          if (ky)
+            for (let q = 0; q < 3; q++) {
+              KY[a * 3 + q] = ky.array[i * 3 + q];
+              KR[a * 3 + q] = kr.array[i * 3 + q];
+            }
           if (u) {
             UV[a * 2] = u.getX(i);
             UV[a * 2 + 1] = u.getY(i);
@@ -624,6 +674,8 @@ export async function makeKit({ renderer, AOU, malzeme = null, pencere = true, c
       G.setAttribute('position', new THREE.BufferAttribute(P, 3));
       G.setAttribute('normal', new THREE.BufferAttribute(Nn, 3));
       G.setAttribute('uv', new THREE.BufferAttribute(UV, 2));
+      G.setAttribute('kyer', new THREE.BufferAttribute(KY, 3));
+      G.setAttribute('kyari', new THREE.BufferAttribute(KR, 3));
       G.setIndex(new THREE.BufferAttribute(I, 1));
       const m = new THREE.Mesh(G, mat);
       m.castShadow = cast;

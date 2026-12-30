@@ -79,6 +79,10 @@ Gece karanlık demek değildir: yüz yine okunur, karanlık arka plandadır. Oda
 
 Gölge yalnız `plan()`'daki `golge` küresinin içinde hesaplanır. Oyuncular içinde kalsın; kenarda duran lamba direği gibi ince şeylere gölge attırma, duvarda yarım kalır.
 
+Pencereden güneş giren bir oda istiyorsan sıfırdan kurma: `filmler/tarifler/pencere.js`. Dört ayarı birbirinden ayrı: huzme ve toz (`GORUNUS.hava`, ışıkta `hava`), seken ışık (`sekmeKur`), aşınma ve kir (`SETU.uAsin`, 0,3-0,6 yeter), bardak izi (`SETU.uIz`). Huzmenin görünmesi için güneş yalnız pencereden girmeli (duvarlar ve tavan gölge atar) ve `plan()`'daki `golge` küresi pencereyi de içine almalı. Güneşin yüze gelip gelmediğini tek karede kontrol et; pencerenin çıtası tam gözün üstüne düşebilir.
+
+Çizim stilinde (`gorunum: 'cizim'`) beden iki net tondur: eşyanın düz gölgesi sırtta ya da göğüste cetvel çizgisi gibi durur. Öyle olursa ışığı biraz döndür.
+
 Üst üste efekt yığma; tek yön, serin gölge, ince kenar ve ayağın altında koyu temas çoğu sahneye yeter.
 
 **Renk:** odada üç renk seç. Biri geniş alanlar, biri eşyalar, biri yalnız önemli olan şey için. Geniş alan soluk olsun; karakterin saçı ve kıyafeti ondan ayrılsın.

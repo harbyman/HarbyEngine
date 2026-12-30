@@ -1,5 +1,6 @@
 // iskelet.js: bir modelin düğümleri düz dizilerde.  Kayıttaki yerel dönüş ve konumlardan dünya matrisleri, onlardan bütün parçaların ortak kemik dokusu.
 import * as THREE from 'three';
+import { EK, etekSayilari } from './etek.js';
 
 export class Iskelet {
   constructor(kok) {
@@ -32,6 +33,9 @@ export class Iskelet {
     this.anahtar = new Map();
     this.doku = null;
     this.hesapla();
+    const W = this.W;
+    this.W = W.slice(); // etek, kurulu duruşu saklar
+    this.etek = etekSayilari(this, W);
   }
   // Bir derinin eklemlerini ortak listeye katar; eski eklem sırasından yenisine çeviriyi verir.
   katil(skeleton) {
@@ -75,7 +79,7 @@ export class Iskelet {
   // Bütün deriler katıldıktan sonra: ortak doku.  three her çizimde skeleton.update() çağırır; bizimki boş, doku an başına bir kez dolar.
   // kat: aynı dokuda kaç duruş (cogalt.js, poz)
   dokuKur(kat = 1) {
-    const boy = Math.max(4, Math.ceil(Math.sqrt(this.kemik.length * kat * 4) / 4) * 4),
+    const boy = Math.max(4, Math.ceil(Math.sqrt((this.kemik.length * kat + EK) * 4) / 4) * 4),
       yeni = () => {
         const t = new THREE.DataTexture(new Float32Array(boy * boy * 4), boy, boy, THREE.RGBAFormat, THREE.FloatType);
         t.needsUpdate = true;
@@ -224,6 +228,7 @@ export class Iskelet {
         T[o + c * 4 + 3] = c === 3 ? 1 : 0;
       }
     }
+    this.etek?.(T);
     this.doku.needsUpdate = true;
   }
   // Kurulu duruş "önceki" olur; sıradaki kur() öbür dokuya yazar.
